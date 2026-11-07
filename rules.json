@@ -1,0 +1,23 @@
+[
+  {
+    "id": "double-keigo-1",
+    "pattern": "おっしゃられ",
+    "reason": "二重敬語：「おっしゃる」已是尊敬語，再加「れる」",
+    "suggestion": "おっしゃいます／おっしゃっています",
+    "severity": "高"
+  },
+  {
+    "id": "double-keigo-2",
+    "pattern": "ご覧になられ",
+    "reason": "二重敬語：「ご覧になる」已是尊敬語，再加「れる」",
+    "suggestion": "ご覧になります／ご覧になりました",
+    "severity": "高"
+  },
+  {
+    "id": "casual-ack",
+    "pattern": "了解(しました|です|いたしました)",
+    "reason": "對客戶或上級，「了解」常被認為不夠鄭重（請依實務確認）",
+    "suggestion": "承知いたしました／かしこまりました",
+    "severity": "中"
+  }
+]

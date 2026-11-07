@@ -210,6 +210,25 @@
   }
   .apply-btn { font-size: 12px; padding: 6px 10px; align-self: flex-start; }
 
+  .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mode-btn { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 600; }
+  .mode-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+  .output details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+  .output details summary { cursor: pointer; font-size: 13px; color: var(--muted); list-style: none; }
+  .output details summary::-webkit-details-marker { display: none; }
+
+  :root { --keigo-high-bg: #f0a391; --keigo-mid-bg: #f3c878; --keigo-low-bg: #eadf8c; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --keigo-high-bg: #8a4335; --keigo-mid-bg: #7a5a22; --keigo-low-bg: #6b6429; }
+  }
+  :root[data-theme="dark"] { --keigo-high-bg: #8a4335; --keigo-mid-bg: #7a5a22; --keigo-low-bg: #6b6429; }
+  mark.keigo-hit-high, mark.keigo-hit-mid, mark.keigo-hit-low { padding: 0 2px; border-radius: 3px; color: inherit; }
+  mark.keigo-hit-high { background: var(--keigo-high-bg); }
+  mark.keigo-hit-mid { background: var(--keigo-mid-bg); }
+  mark.keigo-hit-low { background: var(--keigo-low-bg); }
+  .severity-高 b { color: var(--seal); }
+
   footer { font-size: 12px; color: var(--muted); text-align: center; }
 </style>
 
@@ -225,7 +244,14 @@
 
   <section class="panel" id="generator">
     <h2><span class="num">1</span>產生草稿</h2>
-    <p class="lede" style="margin:0;">範本是套好的固定內容，不會幫你翻譯「想表達的事」——那欄是留給你自己對照著把細節（商品名、日期、金額等）填進下方空格用的。</p>
+
+    <div class="mode-switch" role="group" aria-label="模式切換">
+      <button class="mode-btn active" id="modeTemplateBtn" type="button">模板模式</button>
+      <button class="mode-btn" id="modeAiBtn" type="button">AI 模式</button>
+    </div>
+
+    <p class="lede" style="margin:0;" id="templateModeNote">範本是套好的固定內容，不會幫你翻譯「想表達的事」——那欄是留給你自己對照著把細節（商品名、日期、金額等）填進下方空格用的。</p>
+    <p class="lede" style="margin:0;" id="aiModeNote" hidden>AI 模式會依下面選的情境、對象關係、正式程度，呼叫 AI 產生日文草稿，並附上事實比對與敬語檢查。AI 只會使用你填的事實，不會自己編造金額、日期等內容；若 AI 服務失敗，會自動切回模板模式。<strong>AI 草稿正式發出前仍須人工確認。</strong></p>
 
     <div class="field">
       <label for="content">想表達的事（中文或英文皆可）</label>
@@ -274,6 +300,32 @@
       <div class="reason-fields" id="extraFields"></div>
     </div>
 
+    <div class="reason-panel" id="aiFieldsPanel" hidden>
+      <p class="key-note" style="margin:0;">以下都是選填；AI 只會使用這裡填的事實，缺少的部分會在草稿裡用【】標示，不會自己編造。</p>
+      <div class="row-2">
+        <div class="field">
+          <label for="aiRecipient">收件人（選填）</label>
+          <input type="text" id="aiRecipient" autocomplete="off" placeholder="例：山田様">
+        </div>
+        <div class="field">
+          <label for="aiCompany">對方公司（選填）</label>
+          <input type="text" id="aiCompany" autocomplete="off" placeholder="例：山田商事株式会社">
+        </div>
+      </div>
+      <div class="field">
+        <label for="aiDates">日期（選填，多筆用逗號分隔）</label>
+        <input type="text" id="aiDates" autocomplete="off" placeholder="例：2026年12月15日">
+      </div>
+      <div class="field">
+        <label for="aiAmounts">金額（選填，多筆用逗號分隔）</label>
+        <input type="text" id="aiAmounts" autocomplete="off" placeholder="例：¥50,000">
+      </div>
+      <div class="field">
+        <label for="aiItems">數量與品名（選填，多筆用逗號分隔）</label>
+        <input type="text" id="aiItems" autocomplete="off" placeholder="例：50個の部品A">
+      </div>
+    </div>
+
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
       <button class="btn-primary" id="generateBtn" type="button">產生日文草稿</button>
       <span class="status" id="status"></span>
@@ -292,6 +344,42 @@
       <div>
         <label>可依關係調整</label>
         <ul class="tips" id="tipsList"></ul>
+      </div>
+    </div>
+
+    <div class="output" id="aiOutput" hidden>
+      <div class="draft-box">
+        <label>件名</label>
+        <div class="after-text" id="aiSubject"></div>
+      </div>
+      <div class="draft-box">
+        <label>日文本文</label>
+        <div class="after-text" id="aiBodyJaView"></div>
+        <button class="btn-ghost copy-btn" id="copyAiBtn" type="button">複製日文本文</button>
+      </div>
+      <details>
+        <summary>中文對照（點開查看）</summary>
+        <div class="after-text" id="aiBodyZh" style="margin-top:8px;"></div>
+      </details>
+      <div id="aiFactsWarning" hidden>
+        <p class="key-note" style="color:var(--seal); margin:0 0 6px;">⚠️ 以下你填的內容，在草稿裡找不到對應的寫法，請人工確認：</p>
+        <ul class="tips" id="aiFactsMissingList"></ul>
+      </div>
+      <div id="aiKeigoWarningBlock" hidden>
+        <label>敬語規則提醒（命中字詞已在上方標色）</label>
+        <ul class="chips" id="aiKeigoWarningList"></ul>
+      </div>
+      <div>
+        <label>敬語等級標註</label>
+        <ul class="chips" id="aiKeigoNotesList"></ul>
+      </div>
+      <div>
+        <label>可以再調整的地方</label>
+        <ul class="tips" id="aiImprovementList"></ul>
+      </div>
+      <div id="aiNeedsCheckBlock" hidden>
+        <label>待確認事項</label>
+        <ul class="tips" id="aiNeedsCheckList"></ul>
       </div>
     </div>
   </section>
@@ -313,171 +401,9 @@
   // formal). {{REL}} inside a paragraph is replaced with a short clause from
   // RELATION_CLAUSES[scenario.id][relation] (may be "") — no AI involved,
   // so the output is always exactly one of these fixed texts.
-  var SCENARIOS = [
-    {
-      id: "apology",
-      label: "道歉",
-      before: "上次出貨延遲了，想跟客戶道歉，說明原因是工廠線路出問題，之後會準時。",
-      keigo: [
-        ["お詫び申し上げます", "謙譲語。自分の行為を低めて述べる最上級の謝罪表現。"],
-        ["ご迷惑をおかけしました", "尊敬語＋謙譲語の組み合わせ。相手の受けた迷惑を敬って述べる。"],
-        ["いたします", "謙譲語。自分の今後の行動を控えめに述べる。"]
-      ],
-      tips: [
-        "長期往來客戶：可以把「心より深く」省略，只用「お詫び申し上げます」即可，不會顯得冷淡。",
-        "重大客戶或造成實際損失時：可加一句「再発防止に努めてまいります」，表示會有具體改善措施。"
-      ],
-      variants: {
-        general: [
-          "件名：出荷遅延のお詫び",
-          "○○株式会社　○○様",
-          "いつもお世話になっております。株式会社△△の◇◇でございます。",
-          "{{REL}}このたびの出荷遅延により、ご迷惑をおかけしましたことを、\n心より深くお詫び申し上げます。\n{{REASON}}\n次回以降は予定どおりの出荷を徹底いたします。",
-          "今後とも何卒よろしくお願い申し上げます。"
-        ],
-        soft: [
-          "件名：出荷遅延のお詫び",
-          "○○株式会社　○○様",
-          "いつもお世話になっております。株式会社△△の◇◇でございます。",
-          "{{REL}}大変恐縮ではございますが、出荷に遅れが生じており、\nご迷惑をおかけしておりますことを、心よりお詫び申し上げます。\n{{REASON}}\nご迷惑を最小限にとどめられるよう努めてまいります。",
-          "もしご不便な点がございましたら、どうぞお気軽にお申し付けくださいませ。\n今後とも何卒よろしくお願い申し上げます。"
-        ],
-        formal: [
-          "発信日：202X年〇月〇日",
-          "〇〇株式会社\n（役職）〇〇 〇〇 様\n（※個人のお客様宛の場合は「〇〇 〇〇 様」のみで結構です）",
-          "                                        株式会社△△\n                                        （部署名）〇〇 〇〇",
-          "件名：【お詫び】ご注文商品の発送遅延について",
-          "拝啓　平素は格別のご愛顧を賜り、厚く御礼申し上げます。\n株式会社△△の〇〇でございます。",
-          "この度は、弊社製品「（商品名）」をご注文いただき、誠にありがとうございます。",
-          "本日は、ご注文いただきました上記商品の発送につきまして、誠に勝手ながら\n予定日より遅れが生じる見込みとなりましたため、謹んでご報告かたがた\nお詫び申し上げます。",
-          "{{REL}}〇〇様のご期待に沿えぬ結果となり、\n多大なるご迷惑をおかけしますことを、深くお詫び申し上げます。",
-          "{{REASON}}",
-          "現在、一日も早くお届けできるよう最優先で手配を進めております。\n変更内容につきましては、下記のとおりご案内申し上げます。",
-          "記",
-          "【ご注文内容】\n　商品名　　　　　：（商品名）\n　数量　　　　　　：（数量）点\n　当初の発送予定日：202X年〇月〇日（〇）",
-          "【変更後のご案内】\n　発送予定日　　　：202X年〇月〇日（〇）\n　数量　　　　　　：（変更がある場合のみ記載）（数量）点",
-          "以上",
-          "商品のお届けまで、今しばらくお待ちいただけますよう伏してお願い申し上げます。\n今後はこのような不手際のないよう、生産および出荷体制の管理を徹底してまいります。",
-          "取り急ぎ、書面にて発送遅延のご報告とお詫びを申し上げます。\n何卒ご容赦のほど、よろしくお願い申し上げます。",
-          "敬具",
-          "--------------------------------------------------\n株式会社△△\n[部署名]　[氏名]\n〒000-0000 [住所]\nTEL：03-0000-0000 / FAX：03-0000-0000\nMail：example@email.com\nURL：https://www.example.com\n--------------------------------------------------"
-        ]
-      }
-    },
-    {
-      id: "quote",
-      label: "報價",
-      before: "想提供報價給客戶，附上價格明細，說明有效期限一個月，希望對方確認。",
-      keigo: [
-        ["ご案内申し上げます", "謙譲語。自分から相手に情報を差し出す行為を低めて述べる。"],
-        ["ご確認のうえ", "尊敬語の接頭辞「ご」。相手の行為を敬って述べる。"],
-        ["お気軽にお知らせくださいませ", "尊敬語の依頼表現。やわらかく行動を促す。"]
-      ],
-      tips: [
-        "初次合作的新客戶：開頭可加「初めてご連絡させていただきます」，先自我介紹再進入報價內容。",
-        "金額較大或較複雜的報價：可加「ご不明点がございましたら、いつでもご相談ください」，降低對方猶豫的門檻。"
-      ],
-      variants: {
-        general: [
-          "件名：お見積りのご案内",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}ご依頼いただきました件について、お見積りを添付の通りご案内申し上げます。\n{{REASON}}本お見積りの有効期限は、本日より{{VALIDITY}}となっております。",
-          "ご確認のうえ、ご意見等ございましたら、お気軽にお知らせくださいませ。",
-          "よろしくお願いいたします。"
-        ],
-        soft: [
-          "件名：お見積りのご案内",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}ご依頼いただきました件につきまして、お見積りを添付のとおりご案内申し上げます。\n{{REASON}}ご予算やご希望に添えない点などございましたら、遠慮なくお申し付けください。\n内容の調整についても可能な限り対応させていただきます。",
-          "本お見積りの有効期限は、本日より{{VALIDITY}}を目安とさせていただいておりますが、\nご都合がございましたらご相談くださいませ。",
-          "よろしくお願いいたします。"
-        ],
-        formal: [
-          "件名：【お見積りご案内】の件",
-          "拝啓　時下ますますご清栄のこととお慶び申し上げます。\n平素は格別のお引き立てを賜り、厚く御礼申し上げます。株式会社△△の◇◇でございます。",
-          "{{REL}}このたびはご照会を賜り、誠にありがとうございます。\nお見積りを別添のとおりご案内申し上げますので、何卒ご高覧賜りますようお願い申し上げます。\n{{REASON}}本お見積りの有効期限は、本日より{{VALIDITY}}とさせていただいております。",
-          "ご不明な点等ございましたら、何なりとお申し付けくださいませ。\n今後とも変わらぬお引き立てを賜りますよう、お願い申し上げます。",
-          "敬具"
-        ]
-      }
-    },
-    {
-      id: "reminder",
-      label: "催交期",
-      before: "東西還沒收到，想催廠商趕快交貨，但不要太兇。",
-      keigo: [
-        ["お伺いできますでしょうか", "謙譲語＋丁寧語。質問を控えめに、依頼のように述べる。"],
-        ["お忙しいところ恐縮ですが", "クッション言葉。對方可能正忙碌，用來緩和催促的語氣。"],
-        ["ご納品を賜れますと幸いです", "謙譲語「賜る」＋やわらかい依頼表現。只有填了下方「要求的新交期」欄位才會出現，預設不會要求新交期。"]
-      ],
-      tips: [
-        "預設只是單純詢問進度；若要明確要求新交期，請在下方「原因/補充說明」區塊的「要求的新交期」欄位填日期。",
-        "已經多次延遲、需要更明確態度時：可把草稿裡「までのご納品を賜れますと幸いです」改成「必ず○月○日までにご対応いただけますよう、お願い申し上げます」，語氣更堅定。"
-      ],
-      variants: {
-        general: [
-          "件名：ご進捗確認のお願い",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}先日ご依頼しておりました件について、{{REASON}}{{ORIGINAL}}現在の進捗状況をお伺いできますでしょうか。",
-          "{{DEADLINE}}お忙しいところ恐縮ですが、ご確認のほどよろしくお願いいたします。"
-        ],
-        soft: [
-          "件名：ご進捗確認のお願い",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}先日ご依頼しておりました件につきまして、{{REASON}}{{ORIGINAL}}差し支えなければ現在の進捗状況を\nお聞かせいただけますでしょうか。\nもしご都合が難しい場合は、早めにご相談いただけますと助かります。",
-          "{{DEADLINE}}お忙しいところ恐縮ですが、何卒よろしくお願い申し上げます。"
-        ],
-        formal: [
-          "件名：【進捗確認のお願い】○○の件",
-          "拝啓　時下ますますご清栄のこととお慶び申し上げます。\n平素は格別のご高配を賜り、厚く御礼申し上げます。株式会社△△の◇◇でございます。",
-          "{{REL}}先日ご依頼申し上げました件につきまして、{{REASON}}{{ORIGINAL}}恐縮ながら進捗状況をお伺いしたく、\nご連絡を差し上げた次第でございます。",
-          "{{DEADLINE}}ご多忙のところ大変恐縮ではございますが、何卒よろしくお取り計らいくださいますよう\nお願い申し上げます。",
-          "敬具"
-        ]
-      }
-    },
-    {
-      id: "refusal",
-      label: "拒絕",
-      before: "不能接受對方的要求（例如降價或延長付款期限），想禮貌地拒絕。",
-      keigo: [
-        ["誠に恐縮ながら", "クッション言葉。拒否の前に置き、心理的な衝撃を和らげる。"],
-        ["お応えすることが難しい", "直接的な「できません」を避け、婉曲に拒否を伝える表現。"],
-        ["ご理解いただけますと幸いです", "謙譲語＋やわらかい依頼表現で締める。"]
-      ],
-      tips: [
-        "想保留未來彈性：可加一句「状況が変わりましたら、改めてご相談させていただきます」。",
-        "若對方是重要客戶，拒絕之餘可提出替代方案，例如「代わりに○○という形でご対応できればと存じます」。"
-      ],
-      variants: {
-        general: [
-          "件名：ご提案についてのご回答",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}ご提案いただきました件につきまして、社内で検討いたしましたが、\n{{REASON}}誠に恐縮ながら今回はご要望にお応えすることが難しい状況でございます。",
-          "何卒ご理解いただけますと幸いです。\n今後とも何卒よろしくお願い申し上げます。"
-        ],
-        soft: [
-          "件名：ご提案についてのご回答",
-          "○○株式会社　○○様",
-          "お世話になっております。株式会社△△の◇◇です。",
-          "{{REL}}ご提案いただきました件につきまして、社内で慎重に検討いたしましたが、\n{{REASON}}大変申し訳ございませんが、今回は見送らせていただきたく存じます。\nせっかくのご提案に沿えず、誠に心苦しい限りでございますが、\n何卒ご容赦いただけますと幸いです。",
-          "状況が変わりました際には、改めてご相談させていただければと存じます。\n今後とも何卒よろしくお願い申し上げます。"
-        ],
-        formal: [
-          "件名：【ご回答】ご提案の件について",
-          "拝啓　時下ますますご清栄のこととお慶び申し上げます。\n平素は格別のご高配を賜り、厚く御礼申し上げます。株式会社△△の◇◇でございます。",
-          "{{REL}}このたびはご提案を賜り、誠にありがとうございます。\n社内にて慎重に検討を重ねました結果、{{REASON}}誠に遺憾ながら今回はご期待に沿いかねる\n結論に至りましたことを、深くお詫び申し上げます。",
-          "何卒事情をご賢察のうえ、ご容赦賜りますようお願い申し上げます。\n今後とも変わらぬお引き立てを賜りますよう、伏してお願い申し上げます。",
-          "敬具"
-        ]
-      }
-    }
-  ];
+  // The actual data (12 templates + keigo annotations) is loaded at runtime
+  // from templates.json — see loadTemplates() near the bottom of this file.
+  var SCENARIOS = [];
 
   var RELATION_CLAUSES = {
     apology: { "初次接觸": "初めてのお取引にもかかわらず、", "長期往來客戶": "", "上級或重要客戶": "平素より格別のご高配を賜っておりますところ、" },
@@ -487,6 +413,17 @@
   };
 
   var FORMALITY_KEY = { "一般丁寧": "general", "更委婉謙讓": "soft", "嚴肅鄭重": "formal" };
+
+  // AI mode talks to POST /api/draft, which uses its own English enum
+  // values (see lib/mapping.js on the backend). FORMALITY_TO_TONE and
+  // RELATION_TO_API are the frontend side of that same mapping (just 3
+  // fixed entries each, not worth deriving from data); SCENARIO_TO_API is
+  // built in init() instead of hand-typed here, from templates.json's own
+  // `apiScenario` field — see lib/mapping.js's matching comment.
+  var SCENARIO_TO_API = {};
+  var FORMALITY_TO_TONE = { "一般丁寧": "standard", "更委婉謙讓": "humble", "嚴肅鄭重": "formal" };
+  var RELATION_TO_API = { "初次接觸": "first_contact", "長期往來客戶": "long_term", "上級或重要客戶": "senior_key" };
+  var FACT_TYPE_LABELS = { date: "日期", amount: "金額", item: "數量/品名" };
 
   // Soft guard against the free-text content clearly describing a different
   // scenario than the one selected (e.g. content about a quote, scenario
@@ -714,9 +651,8 @@
       .join("\n\n");
   }
 
+  // Built in init(), once templates.json has loaded and SCENARIOS is filled.
   var SCENARIO_LABELS = {};
-  SCENARIOS.forEach(function (s) { SCENARIO_LABELS[s.id] = s.label; });
-  SCENARIO_LABELS.other = "其他";
 
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
@@ -728,6 +664,37 @@
     }
     (children || []).forEach(function (c) { node.appendChild(c); });
     return node;
+  }
+
+  var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (ch) { return HTML_ESCAPES[ch]; });
+  }
+
+  // AI mode is the one place on this page that builds innerHTML out of
+  // AI-generated text, so it can highlight the exact characters a keigo
+  // rule flagged (rule 6 of the AI-mode spec says AI output must always
+  // render as plain text — everywhere else it does, via textContent/
+  // .value). This is still safe: every character of `text`, including
+  // the matched spans themselves, goes through escapeHtml() before any
+  // tag is added, so there's no way for AI output to inject markup here
+  // either — only this function's own fixed <mark> tags are ever added.
+  function buildHighlightedHtml(text, hits) {
+    text = text || "";
+    if (!hits || !hits.length) { return escapeHtml(text); }
+    var sorted = hits.slice().sort(function (a, b) { return a.index - b.index; });
+    var out = "";
+    var cursor = 0;
+    sorted.forEach(function (hit) {
+      if (hit.index < cursor) { return; } // overlapping hit — keep the first one
+      var end = hit.index + hit.matchedText.length;
+      var cls = hit.severity === "高" ? "keigo-hit-high" : hit.severity === "中" ? "keigo-hit-mid" : "keigo-hit-low";
+      out += escapeHtml(text.slice(cursor, hit.index));
+      out += '<mark class="' + cls + '" title="' + escapeHtml(hit.reason) + '">' + escapeHtml(text.slice(hit.index, end)) + "</mark>";
+      cursor = end;
+    });
+    out += escapeHtml(text.slice(cursor));
+    return out;
   }
 
   // Shared by the reference cards and the generator output — both render the
@@ -826,8 +793,8 @@
     s.classList.toggle("err", !!isErr);
   }
 
+  // Built in init(), once templates.json has loaded and SCENARIOS is filled.
   var SCENARIOS_BY_ID = {};
-  SCENARIOS.forEach(function (s) { SCENARIOS_BY_ID[s.id] = s; });
 
   // Shared by the reason-menu panel and the extra-fields panel: both render
   // a list of {key, label, placeholder?} or {key, label, type:"select",
@@ -976,14 +943,197 @@
     setStatus("已套用「" + scenario.label + "」的" + input.formality + "範本，請把方框、空格換成實際內容。");
   }
 
-  renderCards();
-  renderReasonFields();
-  document.getElementById("scenario").addEventListener("change", renderReasonFields);
-  document.getElementById("reasonType").addEventListener("change", renderReasonFieldInputs);
-  document.getElementById("generateBtn").addEventListener("click", onGenerate);
-  document.getElementById("copyBtn").addEventListener("click", function () {
-    copyTextarea("draftText", document.getElementById("copyBtn"));
-  });
+  var currentMode = "template";
+  var currentAiDraft = null;
+
+  // Switches between the two modes. Always resets both output panels and
+  // the status line, and restores/hides the template-only reason/extra
+  // panels so leftover state from one mode never leaks into the other.
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("modeTemplateBtn").classList.toggle("active", mode === "template");
+    document.getElementById("modeAiBtn").classList.toggle("active", mode === "ai");
+    document.getElementById("templateModeNote").hidden = mode !== "template";
+    document.getElementById("aiModeNote").hidden = mode !== "ai";
+    document.getElementById("aiFieldsPanel").hidden = mode !== "ai";
+    document.getElementById("output").hidden = true;
+    document.getElementById("aiOutput").hidden = true;
+    setStatus("");
+    if (mode === "template") {
+      renderReasonFields(); // restores reason/extra panels for the current scenario
+    } else {
+      document.getElementById("reasonPanel").hidden = true;
+      document.getElementById("extraPanel").hidden = true;
+    }
+  }
+
+  function parseList(value) {
+    return (value || "").split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  // AI mode failed (timeout / 429 / 5xx) — show why in plain Chinese, then
+  // fall back to template mode so the viewer still leaves with a usable
+  // draft instead of a dead end.
+  function handleAiFailure(message) {
+    setMode("template");
+    onGenerate();
+    setStatus((message || "AI 服務暫時無法使用，請稍後再試。") + "已自動切回模板模式，以下為模板草稿，請自行填入細節。", true);
+  }
+
+  function renderAiResult(result) {
+    var draft = result.draft;
+    currentAiDraft = draft;
+    var keigoHits = result.keigo_warnings || [];
+    var subjectHits = keigoHits.filter(function (h) { return h.field === "subject_ja"; });
+    var bodyHits = keigoHits.filter(function (h) { return h.field === "body_ja"; });
+
+    document.getElementById("aiSubject").innerHTML = buildHighlightedHtml(draft.subject_ja, subjectHits);
+    document.getElementById("aiBodyJaView").innerHTML = buildHighlightedHtml(draft.body_ja, bodyHits);
+    document.getElementById("aiBodyZh").textContent = draft.body_zh || "";
+
+    var keigoNotesList = document.getElementById("aiKeigoNotesList");
+    keigoNotesList.innerHTML = "";
+    (draft.keigo_notes || []).forEach(function (n) {
+      keigoNotesList.appendChild(el("li", {}, [el("b", { text: n.phrase_ja }), document.createTextNode("　[" + n.level + "]　" + n.note)]));
+    });
+
+    var improvementList = document.getElementById("aiImprovementList");
+    improvementList.innerHTML = "";
+    (draft.improvement_points || []).forEach(function (p) {
+      improvementList.appendChild(el("li", { text: p.phrase_ja + "　→　" + p.suggestion + "（" + p.reason + "）" }));
+    });
+
+    var needsCheck = draft.needs_human_check || [];
+    document.getElementById("aiNeedsCheckBlock").hidden = needsCheck.length === 0;
+    var needsCheckList = document.getElementById("aiNeedsCheckList");
+    needsCheckList.innerHTML = "";
+    needsCheck.forEach(function (t) { needsCheckList.appendChild(el("li", { text: t })); });
+
+    var missing = (result.facts_check && result.facts_check.missing) || [];
+    document.getElementById("aiFactsWarning").hidden = missing.length === 0;
+    var missingList = document.getElementById("aiFactsMissingList");
+    missingList.innerHTML = "";
+    missing.forEach(function (m) { missingList.appendChild(el("li", { text: (FACT_TYPE_LABELS[m.type] || m.type) + "：" + m.value })); });
+
+    document.getElementById("aiKeigoWarningBlock").hidden = keigoHits.length === 0;
+    var keigoWarnList = document.getElementById("aiKeigoWarningList");
+    keigoWarnList.innerHTML = "";
+    keigoHits.forEach(function (h) {
+      keigoWarnList.appendChild(el("li", { class: "severity-" + h.severity }, [
+        el("b", { text: "[" + h.severity + "]　" + h.matchedText }),
+        document.createTextNode("　" + h.reason + "　建議：" + h.suggestion)
+      ]));
+    });
+
+    document.getElementById("output").hidden = true;
+    document.getElementById("aiOutput").hidden = false;
+  }
+
+  function onGenerateAi() {
+    var content = document.getElementById("content").value.trim();
+    if (!content) {
+      setStatus("請先輸入想表達的事。", true);
+      return;
+    }
+    var apiScenario = SCENARIO_TO_API[document.getElementById("scenario").value];
+    if (!apiScenario) {
+      setStatus("AI 模式目前不支援「其他」情境，請改選其他四種，或切回模板模式。", true);
+      return;
+    }
+
+    var body = {
+      scenario: apiScenario,
+      tone: FORMALITY_TO_TONE[document.getElementById("formality").value] || "standard",
+      relationship: RELATION_TO_API[document.getElementById("relation").value] || "first_contact",
+      recipient: document.getElementById("aiRecipient").value.trim(),
+      company: document.getElementById("aiCompany").value.trim(),
+      dates: parseList(document.getElementById("aiDates").value),
+      amounts: parseList(document.getElementById("aiAmounts").value),
+      items: parseList(document.getElementById("aiItems").value),
+      key_points: content
+    };
+
+    document.getElementById("output").hidden = true;
+    document.getElementById("aiOutput").hidden = true;
+    document.getElementById("generateBtn").disabled = true;
+    setStatus("AI 產生中，請稍候…（可能需要數秒到數十秒）");
+
+    fetch("/api/draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+      .then(function (res) {
+        return res.json().then(function (json) { return { ok: res.ok, status: res.status, json: json }; });
+      })
+      .then(function (result) {
+        document.getElementById("generateBtn").disabled = false;
+        if (!result.ok) {
+          // Only timeout/429/5xx fall back to template mode (per spec) — a
+          // 400 means the request itself was invalid, so falling back
+          // would just hide that under an unrelated template draft.
+          if (result.status === 429 || result.status >= 500) {
+            handleAiFailure(result.json && result.json.message);
+          } else {
+            setStatus((result.json && result.json.message) || "請求內容有誤。", true);
+          }
+          return;
+        }
+        renderAiResult(result.json);
+        setStatus("AI 草稿已產生，發出前請務必人工確認過一遍。");
+      })
+      .catch(function (err) {
+        document.getElementById("generateBtn").disabled = false;
+        handleAiFailure("無法連線到 AI 服務（" + err.message + "）。");
+      });
+  }
+
+  function init() {
+    SCENARIOS.forEach(function (s) { SCENARIO_LABELS[s.id] = s.label; SCENARIOS_BY_ID[s.id] = s; SCENARIO_TO_API[s.id] = s.apiScenario; });
+    SCENARIO_LABELS.other = "其他";
+
+    renderCards();
+    renderReasonFields();
+    document.getElementById("scenario").addEventListener("change", renderReasonFields);
+    document.getElementById("reasonType").addEventListener("change", renderReasonFieldInputs);
+    document.getElementById("generateBtn").addEventListener("click", function () {
+      if (currentMode === "ai") { onGenerateAi(); } else { onGenerate(); }
+    });
+    document.getElementById("copyBtn").addEventListener("click", function () {
+      copyTextarea("draftText", document.getElementById("copyBtn"));
+    });
+    document.getElementById("modeTemplateBtn").addEventListener("click", function () { setMode("template"); });
+    document.getElementById("modeAiBtn").addEventListener("click", function () { setMode("ai"); });
+    document.getElementById("copyAiBtn").addEventListener("click", function (e) {
+      var btn = e.currentTarget;
+      var text = (currentAiDraft && currentAiDraft.body_ja) || "";
+      var original = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "已複製";
+          setTimeout(function () { btn.textContent = original; }, 1500);
+        });
+      }
+    });
+  }
+
+  // templates.json holds the 12 hand-written templates + keigo annotations
+  // (see the comment on SCENARIOS above). Loaded via fetch, so this page
+  // must be opened through an HTTP server (file:// blocks fetch of local
+  // files in most browsers) — see README for how to run one.
+  fetch("templates.json")
+    .then(function (res) {
+      if (!res.ok) { throw new Error("HTTP " + res.status); }
+      return res.json();
+    })
+    .then(function (data) {
+      SCENARIOS = data.scenarios;
+      init();
+    })
+    .catch(function (err) {
+      document.getElementById("generateBtn").disabled = true;
+      setStatus("無法載入範本資料（templates.json）：" + err.message + "。請透過本機伺服器開啟此頁面，不要直接雙擊 index.html。", true);
+    });
 })();
 </script>
 </body>
