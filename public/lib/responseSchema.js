@@ -71,4 +71,9 @@ function isValidDraftResponse(obj) {
   return true;
 }
 
-module.exports = { DRAFT_RESPONSE_SCHEMA, isValidDraftResponse };
+var ResponseSchema = { DRAFT_RESPONSE_SCHEMA: DRAFT_RESPONSE_SCHEMA, isValidDraftResponse: isValidDraftResponse };
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = ResponseSchema;
+} else {
+  window.ResponseSchema = ResponseSchema;
+}

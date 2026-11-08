@@ -2,8 +2,8 @@ const express = require("express");
 const { validateDraftInput } = require("../lib/validate");
 const { createDailyRateLimiter } = require("../lib/rateLimit");
 const { generateDraft } = require("../lib/gemini");
-const { checkFacts } = require("../lib/factCheck");
-const { scanDraft, loadRules } = require("../lib/keigoRules");
+const { checkFacts } = require("../public/lib/factCheck");
+const { scanDraft, loadRules } = require("../public/lib/keigoRules");
 
 var rateLimitPerDay = parseInt(process.env.RATE_LIMIT_PER_DAY, 10);
 if (!rateLimitPerDay || rateLimitPerDay <= 0) { rateLimitPerDay = 10; }

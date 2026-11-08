@@ -148,12 +148,24 @@ function checkFacts(input, bodyJa) {
   return { matched: matched, missing: missing };
 }
 
-module.exports = {
-  checkFacts,
-  normalizeAmount,
-  amountFoundIn,
-  extractDateParts,
-  dateFoundIn,
-  itemFoundIn,
-  toHalfWidth
+var FactCheck = {
+  checkFacts: checkFacts,
+  normalizeAmount: normalizeAmount,
+  amountFoundIn: amountFoundIn,
+  extractDateParts: extractDateParts,
+  dateFoundIn: dateFoundIn,
+  itemFoundIn: itemFoundIn,
+  toHalfWidth: toHalfWidth
 };
+
+// Lives under public/ so it can be loaded two ways with no build step:
+// `require()`d by the Node backend (lib/gemini.js's caller, routes/draft.js),
+// and loaded via a plain <script src="lib/factCheck.js"> by public/demo.html
+// (the browser-only "try AI mode with your own key" page), which has no
+// module system. Pure logic only — no fs/path — so this file works
+// unchanged in both.
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = FactCheck;
+} else {
+  window.FactCheck = FactCheck;
+}

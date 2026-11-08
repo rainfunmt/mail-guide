@@ -9,8 +9,10 @@
 ## Demo
 
 - 截圖：【待補】
-- 操作錄影 GIF：【待補】（AI 模式需要後端伺服器 + 你自己的 Gemini 金鑰才能運作，純靜態空間如 GitHub Pages 沒辦法展示，所以 AI 模式用 GIF 錄影展示；模板模式不需要 AI，可以直接部署靜態頁面讓人操作，見下方「安裝與執行」）
-- 線上連結：【待確認】（原本的 `htmlpreview.github.io` 連結指向單一 `index.html`，但現在範本資料已經拆成 `public/templates.json`、需要透過伺服器讀取，那個舊連結已經不能正常運作了，需要改成部署 `public/` 資料夾到 GitHub Pages，或是另外找靜態空間）
+- 操作錄影 GIF：【待補】
+- 線上連結（尚未上線——要先完成下方「部署 Demo」的一次性設定，GitHub Actions 跑完才會生效）：
+  - 模板模式（完整版）：<https://rainfunmt.github.io/Japanese-email-reply-sample/>
+  - AI 模式 Demo（貼自己的 Gemini 金鑰試用，見下方說明）：<https://rainfunmt.github.io/Japanese-email-reply-sample/demo.html>
 
 ## 功能
 
@@ -25,14 +27,20 @@
 
 ### AI 模式（需要後端伺服器 + 你自己的 Gemini API 金鑰）
 
-- 呼叫 `POST /api/draft`，依你選的情境/語氣/對象關係，從對應範本骨架組出提示詞，請 Gemini（`gemini-3.5-flash-lite`）產生結構化 JSON 草稿（[`prompts/system.txt`](./prompts/system.txt)、[`lib/promptBuilder.js`](./lib/promptBuilder.js)）。
+- 呼叫 `POST /api/draft`，依你選的情境/語氣/對象關係，從對應範本骨架組出提示詞，請 Gemini（`gemini-3.5-flash-lite`）產生結構化 JSON 草稿（[`public/prompts/system.txt`](./public/prompts/system.txt)、[`lib/promptBuilder.js`](./lib/promptBuilder.js)）。
 - 系統提示詞明確要求：金額/日期/數量/品名/人名/公司名只能用你提供的，缺少的地方用【】占位並列入「待確認事項」，不可以自己編造；也不可以自行承諾折扣、賠償、交期等你沒提供的條件。
-- **事實比對**：自動檢查你填的日期/金額/數量品名，有沒有原封不動出現在 AI 寫的草稿裡（處理全形半形、千分位逗號、日期的三種常見寫法），沒找到的會列出警告（[`lib/factCheck.js`](./lib/factCheck.js)、[`docs/matching-rules.md`](./docs/matching-rules.md)）。
-- **敬語 NG 規則檢查**：用規則（不是 AI）掃描草稿，目前有 3 條起始規則（如「おっしゃられる」這種二重敬語），命中會直接在日文本文裡標色，並列出原因與建議；新增規則只需要改 [`rules.json`](./rules.json)，不用改程式（[`lib/keigoRules.js`](./lib/keigoRules.js)）。
+- **事實比對**：自動檢查你填的日期/金額/數量品名，有沒有原封不動出現在 AI 寫的草稿裡（處理全形半形、千分位逗號、日期的三種常見寫法），沒找到的會列出警告（[`public/lib/factCheck.js`](./public/lib/factCheck.js)、[`docs/matching-rules.md`](./docs/matching-rules.md)）。
+- **敬語 NG 規則檢查**：用規則（不是 AI）掃描草稿，目前有 3 條起始規則（如「おっしゃられる」這種二重敬語），命中會直接在日文本文裡標色，並列出原因與建議；新增規則只需要改 [`public/rules.json`](./public/rules.json)，不用改程式（[`public/lib/keigoRules.js`](./public/lib/keigoRules.js)）。
 - 畫面上會顯示：件名、日文本文（可複製）、中文對照（可收合）、敬語等級標註、可以再調整的地方、待確認事項、事實比對警告、敬語規則命中。
 - 失敗時（逾時/額度超過/伺服器錯誤）會顯示清楚的中文錯誤訊息，並**自動切回模板模式**幫你產生一份可用的草稿，不會卡住。
 - 每個 IP 每天的呼叫次數有上限（預設 10 次，`.env` 的 `RATE_LIMIT_PER_DAY` 可調整），避免額度被濫用。
 - 「其他」情境目前沒有範本骨架，模板模式和 AI 模式都不支援；請改選最接近的四種情境之一。
+
+### AI 模式 Demo（[`public/demo.html`](./public/demo.html)，不需要我們的後端）
+
+給想先試用、不想自己架伺服器的人：這個頁面不呼叫 `POST /api/draft`，而是**直接從瀏覽器呼叫 Gemini API**，用訪客自己貼上的金鑰（在 [Google AI Studio](https://aistudio.google.com/) 可以免費申請）。金鑰只留在那個分頁的記憶體裡，重新整理就消失，不會送到我們的伺服器（這頁本來就沒有後端）或存進瀏覽器儲存空間。
+
+功能跟完整版 AI 模式一樣完整：一樣會做事實比對、敬語 NG 規則掃描，一樣會把產生的草稿、警告都顯示出來——因為 [`public/lib/factCheck.js`](./public/lib/factCheck.js)、[`public/lib/keigoRules.js`](./public/lib/keigoRules.js)、[`public/lib/responseSchema.js`](./public/lib/responseSchema.js) 寫成同一份檔案，後端用 `require()` 載入、demo 頁面用 `<script>` 標籤直接載入，兩邊共用同一份邏輯，不是分開維護兩份。唯一另外寫的部分是組提示詞那段（demo.html 裡自己有一份，邏輯跟 [`lib/promptBuilder.js`](./lib/promptBuilder.js) 一樣，因為後者會讀其他 Node 專用的檔案，沒辦法直接被純前端頁面載入）。
 
 ## 運作流程
 
@@ -88,26 +96,30 @@ npm test
 npm run cases
 ```
 
+## 部署 Demo（GitHub Pages）
+
+`public/` 資料夾本身就是一份完整的靜態網站（`index.html` 模板模式 + `demo.html` AI 模式 Demo，都不需要後端），用 [`.github/workflows/pages.yml`](./.github/workflows/pages.yml) 這個 GitHub Actions 工作流程部署。
+
+這個 repo 本來就是公開的，開通 Pages 不會多公開任何原本看不到的東西，只是多一個可以直接打開的網址；AI 模式 Demo 用的是訪客自己的金鑰，不會產生我們的費用，也可以隨時在設定裡一鍵關閉。
+
+**一次性設定**（這一步我們沒辦法用程式自動做，需要你自己在 GitHub 網頁上按）：到這個 repo 的 Settings → Pages，把「Source」設定成「GitHub Actions」。設定好以後，之後每次 `public/` 資料夾有變動並推到 `main`，就會自動重新部署；也可以在 Actions 分頁手動觸發（workflow_dispatch）。
+
 ## 安全與隱私
 
-- Gemini API 金鑰只存在後端的 `.env`，已被 `.gitignore` 排除，不會進 git 版本紀錄；伺服器只把 `public/` 目錄當靜態檔案送出，`.env`、原始碼、`rules.json`、`prompts/system.txt` 都不會被網頁直接存取到（見 [`app.js`](./app.js)）。
+- Gemini API 金鑰只存在後端的 `.env`，已被 `.gitignore` 排除，不會進 git 版本紀錄；伺服器只把 `public/` 目錄當靜態檔案送出，`.env` 和 `lib/`、`routes/` 等原始碼都不會被網頁直接存取到（見 [`app.js`](./app.js)）。`public/rules.json`、`public/prompts/system.txt` 本來就不是機密（沒有金鑰、沒有個資），刻意放在 `public/` 下讓前端和試用頁都能讀取。
 - 所有測試與範例資料（[`scripts/run-cases.js`](./scripts/run-cases.js)、[`docs/cases.md`](./docs/cases.md)）都是虛構內容，不含真實客戶資訊。
 - 後端不會把使用者輸入的內容（`key_points`、收件人、公司名等）寫進伺服器日誌，只記錄錯誤種類（見 [`lib/gemini.js`](./lib/gemini.js)）。
 - **AI 產生的草稿僅供參考，正式發出前必須由熟悉日文商務書信的人工審閱**——這點寫在系統提示詞裡，畫面上也會提醒；事實比對和敬語規則檢查都只是輔助，不保證抓到所有問題。
+- 💡 **小提醒**：單一個 AI 模型的判斷不一定可靠。正式發出前，建議把產生的草稿再貼到另一個 AI 模型（例如 ChatGPT、Claude）交叉比對一次，或是請熟悉日文商務書信的同事、合作夥伴過目確認——多一層檢查，對重要客戶或正式場合的信件尤其值得。
 
 ## 已知限制
 
-- AI 模式目前只有這一個 Gemini 模型可以選（`gemini-3.5-flash-lite`，選型原因見下方），且需要你自己申請、自己付費的 API 金鑰。
+- AI 模式目前只用 `gemini-3.5-flash-lite` 這一個 Gemini 模型，且需要你自己申請、自己付費的 API 金鑰。
 - 每日次數限制是存在伺服器記憶體裡的計數，伺服器重啟就會歸零，多台伺服器之間也不會共用——是陽春版的濫用防護，不是正式產品等級的流量控制。
-- 敬語 NG 規則目前只有 3 條起始規則（[`rules.json`](./rules.json)），不是完整的日文敬語檢查系統。
+- 敬語 NG 規則目前只有 3 條起始規則（[`public/rules.json`](./public/rules.json)），不是完整的日文敬語檢查系統。
 - 事實比對裡的「數量與品名」只做簡單的文字比對，寫法不同（例如 AI 改了量詞或語序）可能被誤判成「找不到」。
-- 實測時觀察到 AI 偶爾會把使用者輸入的中文片段直接貼進日文正文、或是把具體日期改寫成相對說法（例如「晚了5天」而不是寫出日期）——這也是事實比對功能存在的原因，但目前只能「提醒」，沒辦法自動修正，詳見 [`docs/test-results.md`](./docs/test-results.md)。
-- 純靜態空間（例如 GitHub Pages）可以放模板模式，但沒辦法跑 AI 模式（需要 Node 後端 + 金鑰）。
-- 「其他」情境沒有範本骨架，模板模式與 AI 模式都不支援。
-
-### 為什麼選 `gemini-3.5-flash-lite`，不是 `gemini-3.8-flash`
-
-Google 文件裡 `gemini-3.8-flash`（標成「最聰明的 Flash 模型」）會在回答前自動做一段內部「思考」（reasoning），實測連「請用一句話自我介紹」這種極簡單的請求都要 70～120 秒才回應，跟問題難易度無關，是模型本身的特性，會讓每次請求都超過程式裡 20 秒的逾時設定。改用同系列較輕量、標示「Stable」的 `gemini-3.5-flash-lite` 後，沒有那段內部思考步驟，同樣的系統提示詞和 JSON 結構化輸出只要 3～10 秒。這個選型記在 [`lib/gemini.js`](./lib/gemini.js) 的 `MODEL` 常數旁。
+- 純靜態空間（例如 GitHub Pages）跑不了帶後端的完整版 AI 模式（需要 Node 後端 + 每日額度控制）；`demo.html` 是另一條路——瀏覽器直接呼叫 Gemini、用訪客自己的金鑰，所以可以放在純靜態空間，但沒有後端那套額度限制與伺服器端的錯誤處理。
+- 「其他」情境沒有範本骨架，模板模式與 AI 模式（含 demo.html）都不支援。
 
 ## API 參考
 

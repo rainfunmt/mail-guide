@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { checkFacts } = require("../lib/factCheck");
+const { checkFacts } = require("../public/lib/factCheck");
 
 test("fullwidth digits in the draft match a halfwidth amount input", () => {
   var result = checkFacts({ amounts: ["1200"], dates: [], items: [] }, "合計金額は１２００円です。");

@@ -1,14 +1,15 @@
-const fs = require("fs");
-const path = require("path");
-
 const VALID_SEVERITIES = ["高", "中", "低"];
-const RULES_PATH = path.join(__dirname, "..", "rules.json");
 
-// Throws a clear, specific Error — never a raw JSON.parse/stack trace —
-// so a broken rules.json fails loudly at startup (phase 4 step 3) instead
-// of silently scanning with bad rules.
+// Node-only: reads rules.json straight from disk for the backend. require()d
+// lazily (not at module top-level) because this file also loads as a plain
+// <script src="lib/keigoRules.js"> in public/demo.html (no module system,
+// no bundler) — a top-level `require("fs")` would throw there immediately.
+// demo.html never calls loadRules(); it fetch()es rules.json itself and
+// passes the parsed array straight to scanDraft()/scanField().
 function loadRules(rulesPath) {
-  rulesPath = rulesPath || RULES_PATH;
+  var fs = require("fs");
+  var path = require("path");
+  rulesPath = rulesPath || path.join(__dirname, "..", "rules.json");
   var raw;
   try {
     raw = fs.readFileSync(rulesPath, "utf8");
@@ -90,4 +91,9 @@ function scanDraft(draft, rules) {
     .concat(scanField(rules, "body_ja", draft.body_ja));
 }
 
-module.exports = { loadRules, scanDraft, scanField, VALID_SEVERITIES };
+var KeigoRules = { loadRules: loadRules, scanDraft: scanDraft, scanField: scanField, VALID_SEVERITIES: VALID_SEVERITIES };
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = KeigoRules;
+} else {
+  window.KeigoRules = KeigoRules;
+}

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日文書信帖 — AI 模式 Demo</title>
+<style>
+  /*
+    Same visual language as index.html (same CSS variables/fonts), trimmed
+    to just the AI-mode form + output — this page has no backend of its
+    own: it calls Gemini directly from the browser using a key the visitor
+    pastes in, so it works on a static host like GitHub Pages with no
+    server anywhere. See the banner below and README's "AI 模式 Demo" section.
+  */
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #f6f1e7;
+    --surface: #fffdf8;
+    --surface-2: #ece3cd;
+    --fg: #22241f;
+    --muted: #726b58;
+    --border: #ddd0ac;
+    --accent: #26415c;
+    --accent-fg: #f6f1e7;
+    --seal: #a13d2d;
+    --ok: #3a6b4c;
+    --font-display: "Shippori Mincho", "Noto Serif JP", serif;
+    --font-body: "Noto Sans JP", "Noto Sans TC", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1a16;
+      --surface: #242220;
+      --surface-2: #2d2a25;
+      --fg: #ece4d2;
+      --muted: #a79f8a;
+      --border: #3c3730;
+      --accent: #8fb0d6;
+      --accent-fg: #1b1a16;
+      --seal: #e08a6d;
+      --ok: #85c29a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1a16;
+    --surface: #242220;
+    --surface-2: #2d2a25;
+    --fg: #ece4d2;
+    --muted: #a79f8a;
+    --border: #3c3730;
+    --accent: #8fb0d6;
+    --accent-fg: #1b1a16;
+    --seal: #e08a6d;
+    --ok: #85c29a;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.7;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding-block: 32px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  header.hero { display: flex; flex-direction: column; gap: 8px; }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--seal);
+    font-weight: 600;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 5vw, 34px);
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: 0.02em;
+  }
+  .lede { color: var(--muted); margin: 0; max-width: 60ch; }
+
+  .banner {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--seal);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .banner strong { color: var(--seal); }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel h2 {
+    font-family: var(--font-display);
+    font-size: 19px;
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .panel h2 .num {
+    font-size: 12px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-family: var(--font-body);
+    letter-spacing: 0.04em;
+  }
+
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .field { min-width: 0; }
+  textarea, select, input[type="text"], input[type="password"] {
+    width: 100%;
+    font: inherit;
+    color: var(--fg);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  textarea { resize: vertical; min-height: 84px; font-family: var(--font-body); }
+  select, input[type="text"], input[type="password"] { height: 40px; }
+  .key-note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .row-3, .row-2 { grid-template-columns: 1fr; } }
+  .reason-panel { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 20px;
+    cursor: pointer;
+  }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-fg); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+
+  .status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+  .status.err { color: var(--seal); }
+
+  .output { display: flex; flex-direction: column; gap: 14px; border-top: 1px dashed var(--border); padding-top: 14px; }
+  .draft-box { position: relative; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 6px 10px; }
+
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .chips li { font-size: 13px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .chips b { color: var(--accent); }
+  .tips { margin: 0; padding-left: 18px; font-size: 13px; color: var(--fg); }
+  .tips li { margin-bottom: 4px; }
+
+  .after-text {
+    white-space: pre-wrap;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    overflow-x: auto;
+  }
+
+  .output details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+  .output details summary { cursor: pointer; font-size: 13px; color: var(--muted); list-style: none; }
+  .output details summary::-webkit-details-marker { display: none; }
+
+  :root { --keigo-high-bg: #f0a391; --keigo-mid-bg: #f3c878; --keigo-low-bg: #eadf8c; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --keigo-high-bg: #8a4335; --keigo-mid-bg: #7a5a22; --keigo-low-bg: #6b6429; }
+  }
+  :root[data-theme="dark"] { --keigo-high-bg: #8a4335; --keigo-mid-bg: #7a5a22; --keigo-low-bg: #6b6429; }
+  mark.keigo-hit-high, mark.keigo-hit-mid, mark.keigo-hit-low { padding: 0 2px; border-radius: 3px; color: inherit; }
+  mark.keigo-hit-high { background: var(--keigo-high-bg); }
+  mark.keigo-hit-mid { background: var(--keigo-mid-bg); }
+  mark.keigo-hit-low { background: var(--keigo-low-bg); }
+  .severity-高 b { color: var(--seal); }
+
+  footer { font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <span class="eyebrow">日文書信帖 — AI 模式 Demo</span>
+    <h1>用你自己的 Gemini 金鑰試用</h1>
+    <p class="lede">這個頁面不經過任何後端伺服器——你貼的金鑰只會從你的瀏覽器直接呼叫 Google 的 Gemini API，產生草稿後就留在這個頁面裡，我們看不到、也不會儲存你的金鑰或輸入內容。完整版（含後端、每日額度控制等）請見 <a href="./index.html">index.html</a> 或 <a href="https://github.com/rainfunmt/Japanese-email-reply-sample">GitHub repo</a> 說明。</p>
+  </header>
+
+  <div class="banner">
+    <div><strong>這是 Demo，不是正式產品。</strong>需要你自己到 <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> 申請一把 Gemini API 金鑰（有免費額度），貼到下面「你的 Gemini API 金鑰」欄位。</div>
+    <div>金鑰只存在這個分頁的記憶體裡，重新整理就會消失；不會送到我們的伺服器（這個頁面本來就沒有後端），也不會存進瀏覽器的儲存空間。</div>
+    <div>AI 產生的草稿僅供參考，正式發出前請務必請熟悉日文商務書信的人工審閱一次。</div>
+  </div>
+
+  <section class="panel" id="generator">
+    <h2><span class="num">1</span>輸入金鑰與內容</h2>
+
+    <div class="field">
+      <label for="apiKey">你的 Gemini API 金鑰</label>
+      <input type="password" id="apiKey" autocomplete="off" placeholder="AIza... 或 AQ...">
+      <p class="key-note">沒有金鑰？到 <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> 免費申請一把。</p>
+    </div>
+
+    <div class="field">
+      <label for="content">想表達的事（中文或英文皆可）</label>
+      <textarea id="content" placeholder="例：這次出貨延遲了，想跟客戶道歉，說明是工廠設備問題，之後會準時出貨。"></textarea>
+    </div>
+
+    <div class="row-3">
+      <div class="field">
+        <label for="scenario">情境類型</label>
+        <select id="scenario">
+          <option value="apology">道歉</option>
+          <option value="quote">報價</option>
+          <option value="reminder">催交期</option>
+          <option value="refusal">拒絕</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="relation">對象關係</label>
+        <select id="relation">
+          <option>初次接觸</option>
+          <option>長期往來客戶</option>
+          <option>上級或重要客戶</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="formality">正式/委婉程度</label>
+        <select id="formality">
+          <option>一般丁寧</option>
+          <option>更委婉謙讓</option>
+          <option>嚴肅鄭重</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="reason-panel">
+      <p class="key-note" style="margin:0;">以下都是選填；AI 只會使用這裡填的事實，缺少的部分會在草稿裡用【】標示，不會自己編造。</p>
+      <div class="row-2">
+        <div class="field">
+          <label for="recipient">收件人（選填）</label>
+          <input type="text" id="recipient" autocomplete="off" placeholder="例：山田様">
+        </div>
+        <div class="field">
+          <label for="company">對方公司（選填）</label>
+          <input type="text" id="company" autocomplete="off" placeholder="例：山田商事株式会社">
+        </div>
+      </div>
+      <div class="field">
+        <label for="dates">日期（選填，多筆用逗號分隔）</label>
+        <input type="text" id="dates" autocomplete="off" placeholder="例：2026年12月15日">
+      </div>
+      <div class="field">
+        <label for="amounts">金額（選填，多筆用逗號分隔）</label>
+        <input type="text" id="amounts" autocomplete="off" placeholder="例：¥50,000">
+      </div>
+      <div class="field">
+        <label for="items">數量與品名（選填，多筆用逗號分隔）</label>
+        <input type="text" id="items" autocomplete="off" placeholder="例：50個の部品A">
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <button class="btn-primary" id="generateBtn" type="button">產生 AI 草稿</button>
+      <span class="status" id="status"></span>
+    </div>
+
+    <div class="output" id="output" hidden>
+      <div class="draft-box">
+        <label>件名</label>
+        <div class="after-text" id="subjectView"></div>
+      </div>
+      <div class="draft-box">
+        <label>日文本文</label>
+        <div class="after-text" id="bodyJaView"></div>
+        <button class="btn-ghost copy-btn" id="copyBtn" type="button">複製日文本文</button>
+      </div>
+      <details>
+        <summary>中文對照（點開查看）</summary>
+        <div class="after-text" id="bodyZh" style="margin-top:8px;"></div>
+      </details>
+      <div id="factsWarning" hidden>
+        <p class="key-note" style="color:var(--seal); margin:0 0 6px;">⚠️ 以下你填的內容，在草稿裡找不到對應的寫法，請人工確認：</p>
+        <ul class="tips" id="factsMissingList"></ul>
+      </div>
+      <div id="keigoWarningBlock" hidden>
+        <label>敬語規則提醒（命中字詞已在上方標色）</label>
+        <ul class="chips" id="keigoWarningList"></ul>
+      </div>
+      <div>
+        <label>敬語等級標註</label>
+        <ul class="chips" id="keigoNotesList"></ul>
+      </div>
+      <div>
+        <label>可以再調整的地方</label>
+        <ul class="tips" id="improvementList"></ul>
+      </div>
+      <div id="needsCheckBlock" hidden>
+        <label>待確認事項</label>
+        <ul class="tips" id="needsCheckList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>這個 Demo 直接從瀏覽器呼叫 Google Gemini API，使用的是你自己金鑰的額度；敬語標註與事實比對僅供參考，正式發出前建議請日籍同事或熟悉商務日文的人協助校對。</footer>
+</div>
+
+<script src="lib/factCheck.js"></script>
+<script src="lib/keigoRules.js"></script>
+<script src="lib/responseSchema.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+  var MODEL = "gemini-3.5-flash-lite";
+  // Deliberately NOT sending an Api-Revision header: testing showed Google's
+  // CORS preflight rejects it (403) for cross-origin browser requests, even
+  // though the API itself works fine without it. See README's AI 模式 Demo
+  // section for how this was confirmed.
+
+  // The raw REST response has no top-level `output_text` — that's a
+  // convenience getter the Node `@google/genai` SDK adds (used by
+  // lib/gemini.js on the backend). Calling the REST endpoint directly, we
+  // extract the same thing ourselves: the last `model_output` step's text.
+  function extractOutputText(data) {
+    var steps = data.steps || [];
+    for (var i = steps.length - 1; i >= 0; i--) {
+      if (steps[i].type === "model_output") {
+        return (steps[i].content || []).map(function (c) { return c.text || ""; }).join("");
+      }
+    }
+    return "";
+  }
+
+  var SCENARIOS = [];
+  var SCENARIOS_BY_ID = {};
+  var systemInstruction = "";
+  var keigoRules = [];
+  var currentDraft = null;
+
+  // --- mirrors lib/promptBuilder.js's buildUserMessage/buildTemplateSkeleton ---
+  // Duplicated here (not require()d/shared) because this page has no
+  // backend and no bundler: lib/promptBuilder.js pulls in lib/mapping.js
+  // and lib/templates.js, which read files with fs at module load — fine
+  // in Node, not reachable from a plain <script> tag. The logic itself is
+  // short and simple string-templating, so a second copy is a reasonable
+  // trade-off instead of restructuring those modules just for this page.
+  var TOKEN_NOTES = {
+    REL: "[INSTRUCTION: insert an opening honorific clause appropriate to the relationship, or omit if none fits]",
+    REASON: "[INSTRUCTION: rewrite the reason/explanation from <key_points> as natural, fluent Japanese business prose — never copy the original <key_points> wording or language verbatim]",
+    VALIDITY: "[INSTRUCTION: state the quotation's validity period using the date/duration the user provided]",
+    ORIGINAL: "[INSTRUCTION: if the user gave the originally-promised date, mention it in natural Japanese]",
+    DEADLINE: "[INSTRUCTION: if the user gave a new requested deadline, request it in natural Japanese]"
+  };
+  var FORMALITY_KEY = { "一般丁寧": "general", "更委婉謙讓": "soft", "嚴肅鄭重": "formal" };
+
+  function buildTemplateSkeleton(scenarioId, toneKey) {
+    var scenario = SCENARIOS_BY_ID[scenarioId];
+    if (!scenario) { return ""; }
+    var paragraphs = scenario.variants[toneKey] || scenario.variants.general;
+    return paragraphs.join("\n\n").replace(/\{\{(\w+)\}\}/g, function (m, key) { return TOKEN_NOTES[key] || ""; });
+  }
+
+  function joinList(list) {
+    return list && list.length ? list.join("、") : "（未提供）";
+  }
+
+  function parseList(value) {
+    return (value || "").split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  function buildUserMessage(input) {
+    var toneKey = FORMALITY_KEY[input.formality] || "general";
+    var skeleton = buildTemplateSkeleton(input.scenarioId, toneKey);
+    return [
+      "場景：" + input.scenarioId,
+      "語氣等級：" + input.formality,
+      "對象關係：" + input.relation,
+      "收件人：" + (input.recipient || "（未提供）") + "（" + (input.company || "未提供") + "）",
+      "日期：" + joinList(input.dates),
+      "金額：" + joinList(input.amounts),
+      "數量與品名：" + joinList(input.items),
+      "",
+      "（<key_points> 裡是使用者用自己的語言寫的重點，可能是中文、英文或日文；body_ja 必須整段改寫成通順自然的日文商務書信語氣，絕對不可以把 <key_points> 裡的任何中文或英文字句直接貼進日文正文裡。即使某個中文詞緊貼著日期或金額，例如「原訂10月25日」「大約50個」，也只有日期/金額本身可以原樣使用，「原訂」「大約」這類中文說明文字一律要翻成日文，不能保留中文原字。" +
+        "範例：<key_points> 寫「原訂10月25日交貨」時，日文只能寫成「当初は2026年10月25日お届けのご予定でございましたが」這種完全是日文的句子，絕對不可以寫成「原訂2026年10月25日」或任何還留著「原訂」兩個中文字的寫法）",
+      "<key_points>",
+      input.content,
+      "</key_points>",
+      "",
+      "（<template> 裡的 [INSTRUCTION: ...] 是寫給你的寫作指示，不是文字內容，絕對不要把 [INSTRUCTION: ...] 裡面的任何文字原封不動輸出到 subject_ja 或 body_ja）",
+      "<template>",
+      skeleton,
+      "</template>"
+    ].join("\n");
+  }
+
+  // --- rendering helpers (same pattern as index.html's AI mode) ---
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "text") node.textContent = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) { node.appendChild(c); });
+    return node;
+  }
+
+  var HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (ch) { return HTML_ESCAPES[ch]; });
+  }
+
+  // See index.html's matching comment: every character (including matched
+  // spans) is escaped before any <mark> tag is added, so this can't be used
+  // to inject markup even though AI output is otherwise always rendered via
+  // textContent, never innerHTML.
+  function buildHighlightedHtml(text, hits) {
+    text = text || "";
+    if (!hits || !hits.length) { return escapeHtml(text); }
+    var sorted = hits.slice().sort(function (a, b) { return a.index - b.index; });
+    var out = "";
+    var cursor = 0;
+    sorted.forEach(function (hit) {
+      if (hit.index < cursor) { return; }
+      var end = hit.index + hit.matchedText.length;
+      var cls = hit.severity === "高" ? "keigo-hit-high" : hit.severity === "中" ? "keigo-hit-mid" : "keigo-hit-low";
+      out += escapeHtml(text.slice(cursor, hit.index));
+      out += '<mark class="' + cls + '" title="' + escapeHtml(hit.reason) + '">' + escapeHtml(text.slice(hit.index, end)) + "</mark>";
+      cursor = end;
+    });
+    out += escapeHtml(text.slice(cursor));
+    return out;
+  }
+
+  var FACT_TYPE_LABELS = { date: "日期", amount: "金額", item: "數量/品名" };
+
+  function setStatus(msg, isErr) {
+    var s = document.getElementById("status");
+    s.textContent = msg || "";
+    s.classList.toggle("err", !!isErr);
+  }
+
+  function renderResult(draft, factsCheck, keigoHits) {
+    currentDraft = draft;
+    var subjectHits = keigoHits.filter(function (h) { return h.field === "subject_ja"; });
+    var bodyHits = keigoHits.filter(function (h) { return h.field === "body_ja"; });
+
+    document.getElementById("subjectView").innerHTML = buildHighlightedHtml(draft.subject_ja, subjectHits);
+    document.getElementById("bodyJaView").innerHTML = buildHighlightedHtml(draft.body_ja, bodyHits);
+    document.getElementById("bodyZh").textContent = draft.body_zh || "";
+
+    var keigoNotesList = document.getElementById("keigoNotesList");
+    keigoNotesList.innerHTML = "";
+    (draft.keigo_notes || []).forEach(function (n) {
+      keigoNotesList.appendChild(el("li", {}, [el("b", { text: n.phrase_ja }), document.createTextNode("　[" + n.level + "]　" + n.note)]));
+    });
+
+    var improvementList = document.getElementById("improvementList");
+    improvementList.innerHTML = "";
+    (draft.improvement_points || []).forEach(function (p) {
+      improvementList.appendChild(el("li", { text: p.phrase_ja + "　→　" + p.suggestion + "（" + p.reason + "）" }));
+    });
+
+    var needsCheck = draft.needs_human_check || [];
+    document.getElementById("needsCheckBlock").hidden = needsCheck.length === 0;
+    var needsCheckList = document.getElementById("needsCheckList");
+    needsCheckList.innerHTML = "";
+    needsCheck.forEach(function (t) { needsCheckList.appendChild(el("li", { text: t })); });
+
+    var missing = (factsCheck && factsCheck.missing) || [];
+    document.getElementById("factsWarning").hidden = missing.length === 0;
+    var missingList = document.getElementById("factsMissingList");
+    missingList.innerHTML = "";
+    missing.forEach(function (m) { missingList.appendChild(el("li", { text: (FACT_TYPE_LABELS[m.type] || m.type) + "：" + m.value })); });
+
+    document.getElementById("keigoWarningBlock").hidden = keigoHits.length === 0;
+    var keigoWarnList = document.getElementById("keigoWarningList");
+    keigoWarnList.innerHTML = "";
+    keigoHits.forEach(function (h) {
+      keigoWarnList.appendChild(el("li", { class: "severity-" + h.severity }, [
+        el("b", { text: "[" + h.severity + "]　" + h.matchedText }),
+        document.createTextNode("　" + h.reason + "　建議：" + h.suggestion)
+      ]));
+    });
+
+    document.getElementById("output").hidden = false;
+  }
+
+  async function onGenerate() {
+    var apiKey = document.getElementById("apiKey").value.trim();
+    var content = document.getElementById("content").value.trim();
+    if (!apiKey) { setStatus("請先貼上你的 Gemini API 金鑰。", true); return; }
+    if (!content) { setStatus("請先輸入想表達的事。", true); return; }
+
+    var input = {
+      scenarioId: document.getElementById("scenario").value,
+      relation: document.getElementById("relation").value,
+      formality: document.getElementById("formality").value,
+      recipient: document.getElementById("recipient").value.trim(),
+      company: document.getElementById("company").value.trim(),
+      dates: parseList(document.getElementById("dates").value),
+      amounts: parseList(document.getElementById("amounts").value),
+      items: parseList(document.getElementById("items").value),
+      content: content
+    };
+
+    document.getElementById("output").hidden = true;
+    document.getElementById("generateBtn").disabled = true;
+    setStatus("AI 產生中，請稍候…（可能需要數秒到數十秒，用的是你自己金鑰的額度）");
+
+    try {
+      var userMessage = buildUserMessage(input);
+      var res = await fetch(GEMINI_ENDPOINT, {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL,
+          input: userMessage,
+          system_instruction: systemInstruction,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: window.ResponseSchema.DRAFT_RESPONSE_SCHEMA
+          }
+        })
+      });
+
+      if (!res.ok) {
+        var errText = await res.text();
+        throw new Error("Gemini 回傳 " + res.status + "：" + errText.slice(0, 200));
+      }
+
+      var data = await res.json();
+      var draft = JSON.parse(extractOutputText(data));
+      if (!window.ResponseSchema.isValidDraftResponse(draft)) {
+        throw new Error("AI 回應格式異常，請再試一次。");
+      }
+
+      var bodyForFactCheck = (draft.subject_ja || "") + "\n" + (draft.body_ja || "");
+      var factsCheck = window.FactCheck.checkFacts(input, bodyForFactCheck);
+      var keigoHits = window.KeigoRules.scanDraft(draft, keigoRules);
+
+      renderResult(draft, factsCheck, keigoHits);
+      setStatus("AI 草稿已產生，發出前請務必人工確認過一遍。");
+    } catch (err) {
+      setStatus("失敗：" + err.message + "（金鑰是否正確？也可能是暫時的網路問題，請再試一次）", true);
+    } finally {
+      document.getElementById("generateBtn").disabled = false;
+    }
+  }
+
+  function init() {
+    document.getElementById("generateBtn").addEventListener("click", onGenerate);
+    document.getElementById("copyBtn").addEventListener("click", function (e) {
+      var btn = e.currentTarget;
+      var text = (currentDraft && currentDraft.body_ja) || "";
+      var original = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "已複製";
+          setTimeout(function () { btn.textContent = original; }, 1500);
+        });
+      }
+    });
+  }
+
+  Promise.all([
+    fetch("templates.json").then(function (r) { return r.json(); }),
+    fetch("prompts/system.txt").then(function (r) { return r.text(); }),
+    fetch("rules.json").then(function (r) { return r.json(); })
+  ]).then(function (results) {
+    SCENARIOS = results[0].scenarios;
+    SCENARIOS.forEach(function (s) { SCENARIOS_BY_ID[s.id] = s; });
+    systemInstruction = results[1];
+    keigoRules = results[2];
+    init();
+  }).catch(function (err) {
+    setStatus("無法載入必要資料：" + err.message + "。請透過 HTTP 伺服器開啟此頁面，不要直接雙擊檔案。", true);
+    document.getElementById("generateBtn").disabled = true;
+  });
+})();
+</script>
+</body>
+</html>
