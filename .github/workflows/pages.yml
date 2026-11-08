@@ -1,5 +1,9 @@
 name: Deploy public/ to GitHub Pages
 
+# Triggers on a push that touches public/** or this file, or manually via
+# the Actions tab ("Run workflow"). Needs Settings -> Pages -> Source set
+# to "GitHub Actions" once (a one-time repo setting, not something this
+# workflow can do for itself).
 on:
   push:
     branches: [main]
