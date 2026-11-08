@@ -11,8 +11,8 @@
 - 截圖：【待補】
 - 操作錄影 GIF：【待補】
 - 線上連結（尚未上線——要先完成下方「部署 Demo」的一次性設定，GitHub Actions 跑完才會生效）：
-  - 模板模式（完整版）：<https://rainfunmt.github.io/Japanese-email-reply-sample/>
-  - AI 模式 Demo（貼自己的 Gemini 金鑰試用，見下方說明）：<https://rainfunmt.github.io/Japanese-email-reply-sample/demo.html>
+  - 模板模式（完整版）：<https://rainfunmt.github.io/mail-guilde/>
+  - AI 模式 Demo（貼自己的 Gemini 金鑰試用，見下方說明）：<https://rainfunmt.github.io/mail-guilde/demo.html>
 
 ## 功能
 
