@@ -2,7 +2,7 @@
 
 目的：確認使用者填的日期、金額、數量/品名，有原封不動出現在 AI 產生的日文草稿（`subject_ja` + `body_ja`）裡。因為同一個事實可能用不同寫法呈現，比對前會先「正規化」成同一種格式再比較，而不是要求逐字一模一樣。
 
-程式實作在 [`lib/factCheck.js`](../lib/factCheck.js)。
+程式實作在 [`public/lib/factCheck.js`](../public/lib/factCheck.js)。
 
 ## 1. 全形／半形
 

@@ -151,7 +151,7 @@ curl -X POST http://localhost:3000/api/draft \
 
 ## 案例集
 
-[`docs/cases.md`](./docs/cases.md) 收集了用虛構資料跑出來的 4 個情境案例（AI 初稿、問題、人工修正對照），原始 API 回應存在 [`samples/raw/`](./samples/raw/)；測試結果彙整在 [`docs/test-results.md`](./docs/test-results.md)。
+[`docs/cases.md`](./docs/cases.md) 收集了用虛構資料跑出來的 4 個情境案例（AI 初稿、改善點、人工修正對照），原始 API 回應存在 [`samples/raw/`](./samples/raw/)；測試結果彙整在 [`docs/test-results.md`](./docs/test-results.md)。
 
 ## 授權
 
